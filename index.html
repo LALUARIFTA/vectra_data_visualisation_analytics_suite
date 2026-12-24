@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VECTRA — Data Visualisation & Analytics Suite</title>
+  <meta name="description" content="A browser-only analytics dashboard template with interactive financial flows, statistics, projects, and channel analytics." />
+  <link rel="icon" type="image/svg+xml" href="./src/assets/vectra-mark.svg" />
+  <link rel="stylesheet" href="./src/styles/dashboard.css" />
+</head>
+<body class="h-screen flex flex-col overflow-hidden bg-[#F7FAF9] text-ink-900 select-none sm:select-auto">
+
+  <!-- ==================== STICKY TOPBAR (1:1 PROPORTIONS) ==================== -->
+  <header class="sticky top-0 z-30 h-[62px] shrink-0 bg-white border-b border-slate-100/90 px-4 lg:px-7 flex items-center justify-between gap-3">
+    <!-- Left: Hamburger (Mobile) + Brand Logo -->
+    <div class="flex items-center gap-3 min-w-[140px] lg:w-[245px]">
+      <button id="mobileSidebarBtn" type="button" class="lg:hidden p-2 rounded-lg text-ink-700 hover:bg-emerald-50 hover:text-brand-700 transition-colors" aria-label="Toggle sidebar">
+        <i data-lucide="menu" class="w-5 h-5"></i>
+      </button>
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 group" aria-label="Vectra overview">
+        <img src="./src/assets/vectra-mark.svg" class="w-7 h-7 transition-transform duration-300 group-hover:rotate-12" alt="" />
+        <span class="text-[16px] font-bold tracking-[0.06em] text-ink-900">VECTRA</span>
+      </button>
+    </div>
+
+    <!-- Center-Left: Global Search Input (Exact screenshot rounded pill bar) -->
+    <div class="relative hidden md:block flex-1 max-w-[330px]">
+      <input
+        id="globalSearchInput"
+        type="text"
+        autocomplete="off"
+        placeholder="Search flows, categories, projects..."
+        class="w-full h-[36px] bg-[#EFF4F2] hover:bg-[#E7EFECE6] focus:bg-white border border-transparent focus:border-brand-500/40 focus:ring-2 focus:ring-brand-500/15 rounded-lg pl-3.5 pr-9 text-[12.5px] text-ink-900 placeholder:text-ink-400 transition-all outline-none"
+      />
+      <button id="globalSearchClear" type="button" class="hidden absolute right-8 top-1/2 -translate-y-1/2 text-ink-400 hover:text-ink-900 p-0.5" aria-label="Clear search">
+        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+      </button>
+      <i data-lucide="search" class="w-4 h-4 text-ink-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+
+      <!-- Live Global Search Dropdown -->
+      <div id="globalSearchDropdown" class="hidden absolute left-0 right-0 top-[42px] bg-white rounded-xl shadow-xl border border-slate-100 overflow-hidden z-50">
+        <div id="globalSearchResults" class="max-h-72 overflow-y-auto divide-y divide-slate-100"></div>
+      </div>
+    </div>
+
+    <!-- Center-Right: 4 Primary Navigation Tabs (Exact screenshot tabs) -->
+    <nav class="hidden md:flex items-center gap-7 lg:gap-9" aria-label="Main navigation">
+      <button type="button" class="nav-tab" data-tab="statistics">Statistics</button>
+      <button type="button" class="nav-tab active" data-tab="overview">Overview</button>
+      <button type="button" class="nav-tab" data-tab="dashboard">Dashboard</button>
+      <button type="button" class="nav-tab" data-tab="analytics">Analytics</button>
+    </nav>
+
+    <!-- Far Right: Notifications, Profile Avatar, Filter/Preferences Sliders -->
+    <div class="flex items-center gap-1.5 sm:gap-2.5">
+      <!-- Notification bell -->
+      <div class="md:relative">
+        <button id="notifBtn" type="button" class="has-tooltip-bottom relative p-2 rounded-lg text-ink-500 hover:text-brand-700 hover:bg-emerald-50/80 transition-colors" aria-label="Notifications">
+          <i data-lucide="bell" class="w-[18px] h-[18px]"></i>
+          <span id="notifDot" class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-accent-500 ring-2 ring-white"></span>
+          <span class="tooltip-text">Notifications</span>
+        </button>
+
+        <!-- Notifications Dropdown Panel -->
+        <div id="notifDropdown" class="hidden absolute right-3 top-full mt-1 w-[min(350px,calc(100vw_-_1.5rem))] md:right-0 md:top-[46px] md:mt-0 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50">
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-[#F9FBFA]">
+            <div class="flex items-center gap-2">
+              <span class="text-[13px] font-semibold text-ink-900">Notifications</span>
+              <span id="notifCountBadge" class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-brand-100 text-brand-700">3 new</span>
+            </div>
+            <button id="markAllReadBtn" type="button" class="text-[11px] font-medium text-brand-600 hover:text-brand-800 transition-colors">Mark all read</button>
+          </div>
+          <div id="notifList" class="max-h-72 overflow-y-auto divide-y divide-slate-100"></div>
+        </div>
+      </div>
+
+      <!-- User Profile Avatar + Dropdown -->
+      <div class="relative">
+        <button id="profileBtn" type="button" class="has-tooltip-bottom flex items-center gap-2 p-1 rounded-full hover:bg-emerald-50/80 transition-colors" aria-label="User profile">
+          <div class="relative">
+            <img
+              src="./src/assets/avatars/nadya.jpg"
+              alt="Nadya Pratama"
+              class="w-7 h-7 rounded-full object-cover ring-2 ring-emerald-100"
+            />
+            <span class="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-500 ring-2 ring-white"></span>
+          </div>
+          <span class="tooltip-text">Account</span>
+        </button>
+
+        <!-- Profile Dropdown -->
+        <div id="profileDropdown" class="hidden absolute right-0 top-[46px] w-[240px] bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden z-50">
+          <div class="p-3.5 border-b border-slate-100 flex items-center gap-3 bg-[#F9FBFA]">
+            <img
+              src="./src/assets/avatars/nadya.jpg"
+              alt="Nadya Pratama"
+              class="w-9 h-9 rounded-full object-cover ring-2 ring-brand-200"
+            />
+            <div class="min-w-0">
+              <p class="text-[13px] font-semibold text-ink-900 truncate">Nadya Pratama</p>
+              <p class="text-[11px] text-ink-500 truncate">VP of Data Strategy</p>
+            </div>
+          </div>
+          <div class="p-1.5 space-y-0.5">
+            <button type="button" data-profile-action="add-flow" class="w-full flex items-center gap-2.5 px-3 py-2 text-[12.5px] text-ink-700 hover:bg-emerald-50 hover:text-brand-700 rounded-lg transition-colors">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i> New Data Flow Record
+            </button>
+            <button type="button" data-profile-action="export-json" class="w-full flex items-center gap-2.5 px-3 py-2 text-[12.5px] text-ink-700 hover:bg-emerald-50 hover:text-brand-700 rounded-lg transition-colors">
+              <i data-lucide="download" class="w-4 h-4"></i> Export Workspace JSON
+            </button>
+            <button type="button" data-profile-action="reset-data" class="w-full flex items-center gap-2.5 px-3 py-2 text-[12.5px] text-rose-600 hover:bg-rose-50 rounded-lg transition-colors">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset Default Data
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sliders / Settings Filter Button (Exact far-right icon in screenshot) -->
+      <button id="prefsDrawerBtn" type="button" class="has-tooltip-bottom p-2 rounded-lg text-ink-500 hover:text-brand-700 hover:bg-emerald-50/80 transition-colors" aria-label="Display settings">
+        <i data-lucide="sliders-horizontal" class="w-[18px] h-[18px]"></i>
+        <span class="tooltip-text">Preferences</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Tab Strip (Visible on < md) -->
+  <div class="md:hidden bg-white border-b border-slate-100 px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto shrink-0">
+    <div class="flex items-center gap-1.5">
+      <button type="button" class="mobile-nav-pill px-3 py-1.5 rounded-full text-xs font-medium text-ink-500" data-tab="statistics">Statistics</button>
+      <button type="button" class="mobile-nav-pill px-3 py-1.5 rounded-full text-xs font-semibold bg-brand-600 text-white" data-tab="overview">Overview</button>
+      <button type="button" class="mobile-nav-pill px-3 py-1.5 rounded-full text-xs font-medium text-ink-500" data-tab="dashboard">Dashboard</button>
+      <button type="button" class="mobile-nav-pill px-3 py-1.5 rounded-full text-xs font-medium text-ink-500" data-tab="analytics">Analytics</button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN WORKSPACE (INDEPENDENT SCROLLING) ==================== -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebarBackdrop" class="hidden fixed inset-0 z-40 backdrop-blur-modal lg:hidden"></div>
+
+    <!-- LEFT SIDEBAR PANEL (1:1 CLONE OF GENERAL STATISTICS COLUMN) -->
+    <aside id="leftSidebar" class="fixed lg:static inset-y-0 left-0 z-50 lg:z-10 w-[268px] shrink-0 bg-[#F7FAF9] h-full overflow-y-auto px-5 py-5 flex flex-col justify-between gap-5 transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-out shadow-2xl lg:shadow-none">
+      <div class="space-y-4">
+        <!-- Sidebar Title + Mobile Close -->
+        <div class="flex items-center justify-between">
+          <h2 class="text-[20px] font-semibold tracking-[-0.02em] text-ink-900">General statistics</h2>
+          <button id="closeSidebarBtn" type="button" class="lg:hidden p-1.5 rounded-lg text-ink-500 hover:bg-slate-200/60" aria-label="Close sidebar">
+            <i data-lucide="x" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- CARD 1: Radial 89% Progress + Total Earning White Card -->
+        <div id="sidebarKpiCard1" class="bg-white rounded-2xl p-4 shadow-card hover:shadow-card-hover transition-all duration-200 flex items-center gap-3.5 animate-fade-up stagger-1 cursor-pointer">
+          <div class="relative w-[72px] h-[72px] shrink-0">
+            <canvas id="sidebarDonutCanvas"></canvas>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <i data-lucide="bar-chart-2" class="w-3 h-3 text-ink-400 mb-0.5"></i>
+              <span id="sidebarPercentVal" class="text-[15px] font-bold text-ink-900 leading-none">89%</span>
+            </div>
+          </div>
+          <div class="min-w-0">
+            <p class="text-[11.5px] font-medium text-ink-500 mb-1">Total earning</p>
+            <div class="flex items-baseline gap-1.5 flex-wrap">
+              <span id="sidebarTotalEarning1" class="text-[19px] font-bold tracking-tight text-ink-900">$12,875</span>
+              <span id="sidebarGrowth1" class="inline-flex items-center gap-0.5 text-[11px] font-semibold text-brand-600">
+                <span class="text-[8px]">▲</span> 10%
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- CARD 2: Featured Emerald-Teal Sparkline & Breakdown Card -->
+        <div class="featured-gradient-card rounded-2xl p-4 text-white shadow-emerald-glow animate-fade-up stagger-2">
+          <!-- Dual Wavy Sparkline (Chart.js) -->
+          <div class="relative h-[74px] w-full mb-3">
+            <canvas id="sidebarSparklineCanvas"></canvas>
+          </div>
+          <!-- Total Earning Readout -->
+          <div class="mb-3.5">
+            <p class="text-[11.5px] text-white/80 font-medium">Total earning</p>
+            <div class="flex items-baseline gap-2 mt-0.5">
+              <span id="sidebarTotalEarning2" class="text-[20px] font-bold tracking-tight">$12,875</span>
+              <span id="sidebarGrowth2" class="inline-flex items-center gap-0.5 text-[11px] font-semibold text-emerald-200">
+                <span class="text-[8px]">▲</span> 10%
+              </span>
+            </div>
+            <p id="sidebarCompareText" class="text-[10px] text-white/70 mt-0.5">Compared to $21,490 last year</p>
+          </div>
+          <!-- 3 Mini Progress Bars -->
+          <div id="sidebarMiniBars" class="space-y-2.5 text-[11.5px]">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+
+        <!-- CARD 3: 10-Row Category Breakdown White Card -->
+        <div class="bg-white rounded-2xl p-4 shadow-card animate-fade-up stagger-3">
+          <div class="flex items-center justify-between mb-2.5">
+            <span class="text-[10.5px] font-semibold uppercase tracking-wider text-ink-400">Categories</span>
+            <button id="clearSidebarCatBtn" type="button" class="hidden text-[10.5px] font-medium text-brand-600 hover:underline">Clear</button>
+          </div>
+          <ul id="sidebarCategoryList" class="space-y-1.5 text-[11.5px]">
+            <!-- Populated dynamically by JS -->
+          </ul>
+        </div>
+      </div>
+
+      <!-- Sidebar Footer Brand Label (1:1 bottom-left stamp) -->
+      <div class="pt-2 border-t border-slate-200/60 flex items-center justify-between">
+        <span class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-400 uppercase">VECTRA DATA VISUALISATION</span>
+      </div>
+    </aside>
+
+    <!-- RIGHT MAIN CANVAS AREA (SIGNATURE ROUNDED TOP-LEFT INNER EDGE) -->
+    <main id="mainScrollArea" class="flex-1 h-full overflow-y-auto bg-[#EDF3F1] lg:rounded-tl-[30px] relative">
+
+      <!-- ==================== VIEW 1: OVERVIEW (1:1 CLONE + CRUD TABLE BELOW) ==================== -->
+      <section id="view-overview" class="tab-view min-h-full flex flex-col justify-between px-4 sm:px-7 lg:px-10 pt-6 pb-8">
+        <div>
+          <!-- Top Timeline Switcher (Exact screenshot centered pill) -->
+          <div class="flex flex-col items-center mb-3 animate-fade-up">
+            <span class="text-[9.5px] font-semibold tracking-[0.2em] text-ink-400 uppercase mb-1.5">TIMELINE</span>
+            <div id="timelinePills" class="bg-white rounded-full p-1 shadow-sm inline-flex items-center gap-0.5 border border-slate-100">
+              <button type="button" data-range="1W" class="timeline-btn px-3.5 py-1 rounded-full text-[11.5px] font-semibold text-ink-500 hover:text-ink-900 transition-all">1W</button>
+              <button type="button" data-range="1M" class="timeline-btn px-3.5 py-1 rounded-full text-[11.5px] font-semibold text-ink-500 hover:text-ink-900 transition-all">1M</button>
+              <button type="button" data-range="3M" class="timeline-btn active px-3.5 py-1 rounded-full text-[11.5px] font-semibold bg-brand-600 text-white shadow-sm transition-all">3M</button>
+              <button type="button" data-range="1Y" class="timeline-btn px-3.5 py-1 rounded-full text-[11.5px] font-semibold text-ink-500 hover:text-ink-900 transition-all">1Y</button>
+              <button type="button" data-range="ALL" class="timeline-btn px-3.5 py-1 rounded-full text-[11.5px] font-semibold text-ink-500 hover:text-ink-900 transition-all">ALL</button>
+            </div>
+          </div>
+
+          <!-- Centered Page Title -->
+          <div class="text-center mb-5 animate-fade-up stagger-1">
+            <h1 class="text-[30px] sm:text-[36px] font-semibold tracking-[-0.025em] text-ink-900 leading-tight">Data visualisation</h1>
+          </div>
+
+          <!-- CENTERPIECE SANKEY FLOW VISUALIZATION + FLOATING RIGHT TOOL DOCK -->
+          <div class="relative max-w-[1060px] mx-auto animate-fade-up stagger-2">
+            <!-- Active Sankey Cross-Filter Banner (only shown when a node is clicked) -->
+            <div id="sankeyFilterBanner" class="hidden mb-3 flex items-center justify-center">
+              <div class="inline-flex items-center gap-2 bg-white px-3.5 py-1.5 rounded-full shadow-sm border border-brand-200 text-xs text-ink-700">
+                <span class="w-2 h-2 rounded-full bg-brand-600"></span>
+                <span>Filtered by flow node: <strong id="sankeyFilterName" class="text-brand-700"></strong></span>
+                <button id="clearSankeyFilterBtn" type="button" class="ml-1 text-ink-400 hover:text-rose-600 transition-colors" aria-label="Clear node filter">
+                  <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Sankey Stage Container -->
+            <div class="relative overflow-x-auto pb-2 pr-0 xl:pr-14" tabindex="0" role="region" aria-label="Financial flow diagram">
+              <div id="sankeyZoomWrapper" class="origin-center transition-transform duration-300 ease-out min-w-[740px] mx-auto">
+                <div id="sankeyStage" class="relative w-full h-[360px] select-none">
+                  <!-- SVG Bezier Ribbons Layer -->
+                  <svg id="sankeySvg" class="absolute inset-0 w-full h-full pointer-events-auto" viewBox="0 0 920 360" preserveAspectRatio="none">
+                    <defs>
+                      <linearGradient id="gradCyanAmber1" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#2DD4BF" stop-opacity="0.72" />
+                        <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.48" />
+                        <stop offset="100%" stop-color="#F59E0B" stop-opacity="0.75" />
+                      </linearGradient>
+                      <linearGradient id="gradCyanAmber2" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#14B8A6" stop-opacity="0.52" />
+                        <stop offset="100%" stop-color="#F97316" stop-opacity="0.58" />
+                      </linearGradient>
+                      <linearGradient id="gradAmberEmerald1" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#F59E0B" stop-opacity="0.68" />
+                        <stop offset="50%" stop-color="#10B981" stop-opacity="0.48" />
+                        <stop offset="100%" stop-color="#0D9488" stop-opacity="0.72" />
+                      </linearGradient>
+                      <linearGradient id="gradAmberEmerald2" x1="0%" y1="0%" x2="100%" y2="0%">
+                        <stop offset="0%" stop-color="#EA580C" stop-opacity="0.62" />
+                        <stop offset="50%" stop-color="#059669" stop-opacity="0.52" />
+                        <stop offset="100%" stop-color="#047857" stop-opacity="0.72" />
+                      </linearGradient>
+                    </defs>
+                    <g id="sankeyRibbonsGroup"></g>
+                    <g id="sankeyLabelsGroup" class="hidden"></g>
+                  </svg>
+
+                  <!-- HTML Interactive Node Cards Overlay (Exact 1-3-3 Screenshot Positions) -->
+                  <div id="sankeyNodesLayer" class="absolute inset-0 pointer-events-none">
+                    <!-- Populated dynamically by JS -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Floating Hover Tooltip for Sankey -->
+            <div id="sankeyTooltip" class="hidden fixed z-50 pointer-events-none bg-ink-900/95 text-white px-3.5 py-2.5 rounded-xl shadow-2xl text-xs max-w-[230px] border border-white/10">
+              <div class="flex items-center gap-2 mb-1">
+                <span id="stDot" class="w-2 h-2 rounded-full bg-accent-400"></span>
+                <span id="stTitle" class="font-semibold"></span>
+              </div>
+              <div id="stValue" class="text-[15px] font-bold tracking-tight"></div>
+              <div id="stMeta" class="text-[10.5px] text-emerald-200 mt-0.5"></div>
+            </div>
+
+            <!-- RIGHT FLOATING VERTICAL TOOL DOCK (1:1 Screenshot Match) -->
+            <div class="hidden xl:flex flex-col items-center gap-2.5 absolute right-0 top-1/2 -translate-y-1/2 z-20">
+              <!-- Zoom Group -->
+              <div class="bg-white rounded-xl shadow-dock border border-slate-100 py-1 px-1 flex flex-col items-center gap-0.5">
+                <button id="dockZoomIn" type="button" class="has-tooltip w-8 h-8 rounded-lg flex items-center justify-center text-ink-500 hover:text-brand-700 hover:bg-emerald-50 transition-colors" aria-label="Zoom in">
+                  <i data-lucide="plus" class="w-4 h-4"></i>
+                  <span class="tooltip-text">Zoom In</span>
+                </button>
+                <div class="w-5 h-px bg-slate-100"></div>
+                <button id="dockZoomOut" type="button" class="has-tooltip w-8 h-8 rounded-lg flex items-center justify-center text-ink-500 hover:text-brand-700 hover:bg-emerald-50 transition-colors" aria-label="Zoom out">
+                  <i data-lucide="minus" class="w-4 h-4"></i>
+                  <span class="tooltip-text">Zoom Out</span>
+                </button>
+              </div>
+              <!-- Center / Reset Button -->
+              <button id="dockResetZoom" type="button" class="has-tooltip bg-white w-10 h-10 rounded-xl shadow-dock border border-slate-100 flex items-center justify-center text-ink-500 hover:text-brand-700 hover:bg-emerald-50 transition-colors" aria-label="Reset view">
+                <i data-lucide="disc" class="w-4 h-4"></i>
+                <span class="tooltip-text">Reset View (100%)</span>
+              </button>
+              <!-- Flow Controls Group -->
+              <div class="bg-white rounded-xl shadow-dock border border-slate-100 py-1 px-1 flex flex-col items-center gap-0.5">
+                <button id="dockToggleLabels" type="button" class="has-tooltip w-8 h-8 rounded-lg flex items-center justify-center text-ink-500 hover:text-brand-700 hover:bg-emerald-50 transition-colors" aria-label="Toggle flow percentages">
+                  <i data-lucide="git-branch" class="w-4 h-4"></i>
+                  <span class="tooltip-text">Toggle Flow Labels</span>
+                </button>
+                <button id="dockAddFlow" type="button" class="has-tooltip w-8 h-8 rounded-lg flex items-center justify-center text-ink-500 hover:text-brand-700 hover:bg-emerald-50 transition-colors" aria-label="Add flow record">
+                  <i data-lucide="sliders" class="w-4 h-4"></i>
+                  <span class="tooltip-text">Add New Flow</span>
+                </button>
+                <button id="dockToggleCompact" type="button" class="has-tooltip w-8 h-8 rounded-lg flex items-center justify-center text-ink-500 hover:text-brand-700 hover:bg-emerald-50 transition-colors" aria-label="Toggle flow thickness">
+                  <i data-lucide="git-compare" class="w-4 h-4"></i>
+                  <span class="tooltip-text">Toggle Ribbon Weight</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <p class="mt-1 text-center text-[11px] text-ink-500 sm:hidden">Scroll sideways to see the full flow diagram.</p>
+
+          <!-- Overview metrics -->
+          <div class="max-w-[740px] mx-auto mt-6 mb-10 grid grid-cols-3 gap-4 sm:gap-8 text-center animate-fade-up stagger-3">
+            <div class="group cursor-pointer" id="kpiTrendGoodsBox">
+              <div class="w-9 h-9 mx-auto mb-2 rounded-xl bg-white shadow-sm border border-slate-100 flex items-center justify-center text-brand-600 group-hover:scale-110 transition-transform">
+                <i data-lucide="target" class="w-4 h-4"></i>
+              </div>
+              <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-400 uppercase">TREND GOODS</p>
+              <p id="kpiTrendGoods" class="text-[28px] sm:text-[34px] font-light tracking-tight text-ink-900 mt-0.5">204</p>
+            </div>
+            <div class="group cursor-pointer" id="kpiShoppingViewsBox">
+              <div class="w-9 h-9 mx-auto mb-2 rounded-xl bg-white shadow-sm border border-slate-100 flex items-center justify-center text-accent-500 group-hover:scale-110 transition-transform">
+                <i data-lucide="eye" class="w-4 h-4"></i>
+              </div>
+              <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-400 uppercase">SHOPPING VIEWS</p>
+              <p id="kpiShoppingViews" class="text-[28px] sm:text-[34px] font-light tracking-tight text-ink-900 mt-0.5">65,540</p>
+            </div>
+            <div class="group cursor-pointer" id="kpiStoreDynamicsBox">
+              <div class="w-9 h-9 mx-auto mb-2 rounded-xl bg-white shadow-sm border border-slate-100 flex items-center justify-center text-brand-700 group-hover:scale-110 transition-transform">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+              </div>
+              <p class="text-[9.5px] font-semibold tracking-[0.14em] text-ink-400 uppercase">STORE DYNAMICS</p>
+              <p id="kpiStoreDynamics" class="text-[28px] sm:text-[34px] font-light tracking-tight text-ink-900 mt-0.5">324</p>
+            </div>
+          </div>
+
+          <!-- BELOW-THE-FOLD: INTERACTIVE DATA FLOWS & ALLOCATION CRUD TABLE -->
+          <div class="max-w-[1060px] mx-auto bg-white rounded-2xl shadow-card border border-slate-100/80 p-5 sm:p-6 animate-fade-up stagger-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <h3 class="text-[16px] font-semibold text-ink-900">Financial Flow Ledger</h3>
+                <p class="text-[12px] text-ink-500">Every create, edit, or delete updates the Sankey visual and sidebar KPIs in real time.</p>
+              </div>
+              <button type="button" data-open-crud="overview" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[12.5px] font-semibold shadow-sm transition-all">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add Flow Record
+              </button>
+            </div>
+            <div id="tableMount-overview"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Footer Strip (1:1 Screenshot Stamp) -->
+        <footer class="mt-8 pt-4 border-t border-slate-200/70 flex items-center justify-between text-[10px] font-semibold tracking-[0.12em] text-ink-400 uppercase">
+          <span>VECTRA DATA VISUALISATION</span>
+          <div class="flex items-center gap-4">
+            <button type="button" class="reset-default-trigger hover:text-brand-600 transition-colors">RESET DEFAULT</button>
+            <span>2026</span>
+          </div>
+        </footer>
+      </section>
+
+      <!-- ==================== VIEW 2: STATISTICS ==================== -->
+      <section id="view-statistics" class="tab-view hidden min-h-full flex-col justify-between px-4 sm:px-7 lg:px-10 pt-6 pb-8">
+        <div class="max-w-[1080px] mx-auto w-full space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 animate-fade-up">
+            <div>
+              <p class="text-[10px] font-semibold tracking-[0.18em] text-brand-600 uppercase">PERFORMANCE TELEMETRY</p>
+              <h1 class="text-[28px] font-semibold tracking-tight text-ink-900">Statistics &amp; Revenue Trends</h1>
+            </div>
+            <div class="inline-flex items-center bg-white rounded-full p-1 shadow-sm border border-slate-100 self-start">
+              <button type="button" data-stat-range="7D" class="stat-range-btn px-3 py-1 rounded-full text-xs font-semibold text-ink-500">7D</button>
+              <button type="button" data-stat-range="30D" class="stat-range-btn active px-3 py-1 rounded-full text-xs font-semibold bg-brand-600 text-white">30D</button>
+              <button type="button" data-stat-range="1Y" class="stat-range-btn px-3 py-1 rounded-full text-xs font-semibold text-ink-500">1Y</button>
+            </div>
+          </div>
+
+          <!-- 4 KPI Cards -->
+          <div id="statsKpiRow" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 animate-fade-up stagger-1"></div>
+
+          <!-- 2 Interactive Charts -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-fade-up stagger-2">
+            <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-card border border-slate-100">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-[14.5px] font-semibold text-ink-900">Revenue vs. Net Margin Flow</h3>
+                  <p class="text-[11.5px] text-ink-400">Click legend items to toggle series visibility</p>
+                </div>
+                <span id="statAreaBadge" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-brand-50 text-brand-700">+14.8% YoY</span>
+              </div>
+              <div class="relative h-[260px]">
+                <canvas id="statsAreaChart"></canvas>
+              </div>
+            </div>
+            <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-card border border-slate-100">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-[14.5px] font-semibold text-ink-900">Volume by Category</h3>
+                  <p class="text-[11.5px] text-ink-400">Click any bar to cross-filter table</p>
+                </div>
+              </div>
+              <div class="relative h-[260px]">
+                <canvas id="statsBarChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- CRUD Table -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-card border border-slate-100 animate-fade-up stagger-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <h3 class="text-[16px] font-semibold text-ink-900">Statistical Benchmarks</h3>
+                <p class="text-[12px] text-ink-500">Manage metric targets, actuals, and variance thresholds.</p>
+              </div>
+              <button type="button" data-open-crud="statistics" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[12.5px] font-semibold shadow-sm transition-all">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add Benchmark
+              </button>
+            </div>
+            <div id="tableMount-statistics"></div>
+          </div>
+        </div>
+
+        <footer class="mt-8 pt-4 border-t border-slate-200/70 flex items-center justify-between text-[10px] font-semibold tracking-[0.12em] text-ink-400 uppercase max-w-[1080px] mx-auto w-full">
+          <span>VECTRA DATA VISUALISATION</span>
+          <span>2026</span>
+        </footer>
+      </section>
+
+      <!-- ==================== VIEW 3: DASHBOARD ==================== -->
+      <section id="view-dashboard" class="tab-view hidden min-h-full flex-col justify-between px-4 sm:px-7 lg:px-10 pt-6 pb-8">
+        <div class="max-w-[1080px] mx-auto w-full space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 animate-fade-up">
+            <div>
+              <p class="text-[10px] font-semibold tracking-[0.18em] text-brand-600 uppercase">OPERATIONS COMMAND</p>
+              <h1 class="text-[28px] font-semibold tracking-tight text-ink-900">Executive Dashboard</h1>
+            </div>
+            <!-- Team Leads Strip with Real HD Generated Avatars -->
+            <div class="flex items-center gap-3 bg-white px-3.5 py-2 rounded-2xl shadow-sm border border-slate-100">
+              <div class="flex -space-x-2">
+                <img src="./src/assets/avatars/nadya.jpg" alt="Nadya Pratama" class="w-8 h-8 rounded-full object-cover ring-2 ring-white" onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22><rect width=%2240%22 height=%2240%22 rx=%2220%22 fill=%22%23059669%22/><text x=%2250%25%22 y=%2254%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Inter%22 font-size=%2214%22>NP</text></svg>';" />
+                <img src="./src/assets/avatars/raka.jpg" alt="Raka Mahendra" class="w-8 h-8 rounded-full object-cover ring-2 ring-white" onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22><rect width=%2240%22 height=%2240%22 rx=%2220%22 fill=%22%230D9488%22/><text x=%2250%25%22 y=%2254%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Inter%22 font-size=%2214%22>RM</text></svg>';" />
+                <img src="./src/assets/avatars/clara.jpg" alt="Clara Wijaya" class="w-8 h-8 rounded-full object-cover ring-2 ring-white" onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 40 40%22><rect width=%2240%22 height=%2240%22 rx=%2220%22 fill=%22%23F59E0B%22/><text x=%2250%25%22 y=%2254%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22white%22 font-family=%22Inter%22 font-size=%2214%22>CW</text></svg>';" />
+              </div>
+              <div class="text-[11px] leading-tight">
+                <p class="font-semibold text-ink-900">3 Strategy Leads</p>
+                <p class="text-brand-600 font-medium">All systems active</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- KPI Row -->
+          <div id="dashKpiRow" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 animate-fade-up stagger-1"></div>
+
+          <!-- 2 Charts -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-fade-up stagger-2">
+            <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-card border border-slate-100">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-[14.5px] font-semibold text-ink-900">Quarterly Department Allocation</h3>
+                  <p class="text-[11.5px] text-ink-400">Main Projects, Development &amp; Outsourcing spend</p>
+                </div>
+              </div>
+              <div class="relative h-[260px]">
+                <canvas id="dashStackedChart"></canvas>
+              </div>
+            </div>
+            <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-card border border-slate-100">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-[14.5px] font-semibold text-ink-900">Portfolio Distribution</h3>
+                  <p class="text-[11.5px] text-ink-400">Click any slice to filter active projects</p>
+                </div>
+              </div>
+              <div class="relative h-[260px]">
+                <canvas id="dashDonutChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Projects CRUD Table -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-card border border-slate-100 animate-fade-up stagger-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <h3 class="text-[16px] font-semibold text-ink-900">Active Projects &amp; Budgets</h3>
+                <p class="text-[12px] text-ink-500">Track delivery leads, budget utilization, and live milestone status.</p>
+              </div>
+              <button type="button" data-open-crud="dashboard" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[12.5px] font-semibold shadow-sm transition-all">
+                <i data-lucide="plus" class="w-4 h-4"></i> New Project
+              </button>
+            </div>
+            <div id="tableMount-dashboard"></div>
+          </div>
+        </div>
+
+        <footer class="mt-8 pt-4 border-t border-slate-200/70 flex items-center justify-between text-[10px] font-semibold tracking-[0.12em] text-ink-400 uppercase max-w-[1080px] mx-auto w-full">
+          <span>VECTRA DATA VISUALISATION</span>
+          <span>2026</span>
+        </footer>
+      </section>
+
+      <!-- ==================== VIEW 4: ANALYTICS ==================== -->
+      <section id="view-analytics" class="tab-view hidden min-h-full flex-col justify-between px-4 sm:px-7 lg:px-10 pt-6 pb-8">
+        <div class="max-w-[1080px] mx-auto w-full space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3 animate-fade-up">
+            <div>
+              <p class="text-[10px] font-semibold tracking-[0.18em] text-brand-600 uppercase">CONVERSION INTELLIGENCE</p>
+              <h1 class="text-[28px] font-semibold tracking-tight text-ink-900">Channel Analytics &amp; Attribution</h1>
+            </div>
+            <div class="inline-flex items-center bg-white rounded-full p-1 shadow-sm border border-slate-100 self-start">
+              <button type="button" data-analytics-metric="sessions" class="analytics-metric-btn active px-3 py-1 rounded-full text-xs font-semibold bg-brand-600 text-white">Sessions</button>
+              <button type="button" data-analytics-metric="conversions" class="analytics-metric-btn px-3 py-1 rounded-full text-xs font-semibold text-ink-500">Conversions</button>
+              <button type="button" data-analytics-metric="revenue" class="analytics-metric-btn px-3 py-1 rounded-full text-xs font-semibold text-ink-500">Revenue</button>
+            </div>
+          </div>
+
+          <!-- KPI Row -->
+          <div id="analyticsKpiRow" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4 animate-fade-up stagger-1"></div>
+
+          <!-- 2 Charts -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 animate-fade-up stagger-2">
+            <div class="lg:col-span-7 bg-white rounded-2xl p-5 shadow-card border border-slate-100">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-[14.5px] font-semibold text-ink-900">Channel Velocity &amp; Conversion Rate</h3>
+                  <p class="text-[11.5px] text-ink-400">Combined volume bar &amp; conversion trend line</p>
+                </div>
+              </div>
+              <div class="relative h-[260px]">
+                <canvas id="analyticsMixedChart"></canvas>
+              </div>
+            </div>
+            <div class="lg:col-span-5 bg-white rounded-2xl p-5 shadow-card border border-slate-100">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-[14.5px] font-semibold text-ink-900">Channel Strength Index</h3>
+                  <p class="text-[11.5px] text-ink-400">Multi-dimensional attribution score</p>
+                </div>
+              </div>
+              <div class="relative h-[260px]">
+                <canvas id="analyticsPolarChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Channels CRUD Table -->
+          <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-card border border-slate-100 animate-fade-up stagger-3">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+              <div>
+                <h3 class="text-[16px] font-semibold text-ink-900">Acquisition Channels &amp; Campaigns</h3>
+                <p class="text-[12px] text-ink-500">Optimize traffic sources, conversion rates, and attributed revenue.</p>
+              </div>
+              <button type="button" data-open-crud="analytics" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[12.5px] font-semibold shadow-sm transition-all">
+                <i data-lucide="plus" class="w-4 h-4"></i> Add Channel
+              </button>
+            </div>
+            <div id="tableMount-analytics"></div>
+          </div>
+        </div>
+
+        <footer class="mt-8 pt-4 border-t border-slate-200/70 flex items-center justify-between text-[10px] font-semibold tracking-[0.12em] text-ink-400 uppercase max-w-[1080px] mx-auto w-full">
+          <span>VECTRA DATA VISUALISATION</span>
+          <span>2026</span>
+        </footer>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== CREATE / EDIT CRUD MODAL ==================== -->
+  <div id="crudModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-modal">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-[500px] overflow-hidden animate-fade-up">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-[#F9FBFA]">
+        <h3 id="crudModalTitle" class="text-[16px] font-semibold text-ink-900">Add Record</h3>
+        <button type="button" class="close-modal-btn p-1.5 rounded-lg text-ink-400 hover:text-ink-900 hover:bg-slate-100 transition-colors" aria-label="Close modal">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <form id="crudForm" class="p-6 space-y-4 max-h-[75vh] overflow-y-auto" novalidate>
+        <input type="hidden" id="crudRecordId" />
+        <input type="hidden" id="crudScope" />
+        <div id="crudFieldsContainer" class="space-y-4"></div>
+        <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+          <button type="button" class="close-modal-btn px-4 py-2 rounded-xl text-[12.5px] font-medium text-ink-600 hover:bg-slate-100 transition-colors">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-[12.5px] font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition-colors">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== DELETE CONFIRMATION MODAL ==================== -->
+  <div id="deleteModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-modal">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-100 w-full max-w-[400px] p-6 animate-fade-up">
+      <div class="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center mb-4">
+        <i data-lucide="trash-2" class="w-5 h-5"></i>
+      </div>
+      <h3 class="text-[16px] font-semibold text-ink-900 mb-1">Confirm Deletion</h3>
+      <p id="deleteModalMessage" class="text-[13px] text-ink-500 mb-5">Are you sure you want to delete this record? All linked charts and KPIs will immediately recalculate.</p>
+      <div class="flex items-center justify-end gap-2.5">
+        <button type="button" id="cancelDeleteBtn" class="px-4 py-2 rounded-xl text-[12.5px] font-medium text-ink-600 hover:bg-slate-100 transition-colors">Cancel</button>
+        <button type="button" id="confirmDeleteBtn" class="px-5 py-2 rounded-xl text-[12.5px] font-semibold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition-colors">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DETAIL SLIDE-OVER DRAWER ==================== -->
+  <div id="detailDrawerOverlay" class="hidden fixed inset-0 z-50 flex justify-end backdrop-blur-modal">
+    <div id="detailDrawerPanel" class="w-full max-w-[420px] bg-white h-full shadow-2xl flex flex-col justify-between overflow-hidden animate-fade-up">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-[#F9FBFA]">
+        <div>
+          <span id="drawerSubtitle" class="text-[10px] font-semibold uppercase tracking-wider text-brand-600">RECORD DETAILS</span>
+          <h3 id="drawerTitle" class="text-[16px] font-semibold text-ink-900">Item Details</h3>
+        </div>
+        <button id="closeDrawerBtn" type="button" class="p-1.5 rounded-lg text-ink-400 hover:text-ink-900 hover:bg-slate-100 transition-colors" aria-label="Close drawer">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="drawerBody" class="flex-1 overflow-y-auto p-6 space-y-5"></div>
+      <div class="px-6 py-4 border-t border-slate-100 bg-[#F9FBFA] flex items-center justify-between gap-2">
+        <button id="drawerEditBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-[12.5px] font-semibold transition-colors">
+          <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Edit Record
+        </button>
+        <button id="drawerDeleteBtn" type="button" class="px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-[12.5px] font-semibold transition-colors">
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PREFERENCES SLIDE-OVER DRAWER ==================== -->
+  <div id="prefsDrawerOverlay" class="hidden fixed inset-0 z-50 flex justify-end backdrop-blur-modal">
+    <div class="w-full max-w-[360px] bg-white h-full shadow-2xl flex flex-col justify-between overflow-hidden animate-fade-up">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-[#F9FBFA]">
+        <div>
+          <span class="text-[10px] font-semibold uppercase tracking-wider text-brand-600">WORKSPACE CONTROLS</span>
+          <h3 class="text-[16px] font-semibold text-ink-900">Display Preferences</h3>
+        </div>
+        <button id="closePrefsBtn" type="button" class="p-1.5 rounded-lg text-ink-400 hover:text-ink-900 hover:bg-slate-100 transition-colors" aria-label="Close preferences">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-6 space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[13px] font-semibold text-ink-900">Show Ribbon Flow %</p>
+            <p class="text-[11.5px] text-ink-500">Display percentage badges on Sankey paths</p>
+          </div>
+          <input id="prefFlowLabels" type="checkbox" class="w-4 h-4 accent-emerald-600 rounded cursor-pointer" />
+        </div>
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-[13px] font-semibold text-ink-900">Expanded Ribbon Weight</p>
+            <p class="text-[11.5px] text-ink-500">Use thicker proportional curves</p>
+          </div>
+          <input id="prefThickRibbons" type="checkbox" checked class="w-4 h-4 accent-emerald-600 rounded cursor-pointer" />
+        </div>
+        <div class="pt-4 border-t border-slate-100 space-y-2.5">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-ink-400">Data Persistence</p>
+          <p class="text-[12px] text-ink-500">All edits across Overview, Statistics, Dashboard, and Analytics are automatically stored in your browser.</p>
+          <button type="button" class="reset-default-trigger w-full py-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-[12.5px] font-semibold transition-colors">
+            Reset All Data to Default
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[70] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
