@@ -1,6 +1,6 @@
 # Vectra — Data Visualisation & Analytics Suite
 
-Dibuat oleh [Lalu Arif Trasna Ashari](https://github.com/LALUARIFTA)
+Dibuat oleh [Lalu Arif Trasna Ashari](https://github.com/LALUARIFTA) · [Portofolio](https://porto.laluarif.site/)
 
 [Open the live demo](https://laluarifta.github.io/vectra_data_visualisation_analytics_suite/)
 
