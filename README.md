@@ -1,5 +1,7 @@
 # Vectra — Data Visualisation & Analytics Suite
 
+Dibuat oleh [Lalu Arif Trasna Ashari](https://github.com/LALUARIFTA)
+
 [Open the live demo](https://laluarifta.github.io/vectra_data_visualisation_analytics_suite/)
 
 Vectra is a static dashboard template for exploring financial flows, revenue trends, project budgets, and acquisition channels. It runs in the browser with sample data, no sign-in, and no backend.
